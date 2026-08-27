@@ -1,0 +1,46 @@
+[package]
+name = "wyrand"
+version = "0.3.2"
+edition = "2021"
+authors = ["Gonçalo Rica Pais da Silva <bluefinger@gmail.com>"]
+description = "A fast & portable non-cryptographic pseudorandom number generator and hashing algorithm"
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/Bluefinger/wyrand-rs"
+keywords = ["fast", "random", "wyrand", "hash", "wyhash"]
+categories = ["algorithms", "no-std"]
+exclude = ["/.*"]
+include = ["src/", "LICENSE-*", "README.md"]
+autobenches = true
+resolver = "2"
+rust-version = "1.70.0"
+
+[features]
+debug = []
+default = ["rand_core", "debug"]
+hash = []
+rand_core = ["dep:rand_core"]
+serde1 = ["dep:serde"]
+wyhash = []
+randomised_wyhash = ["wyhash", "dep:getrandom"]
+fully_randomised_wyhash = ["randomised_wyhash"]
+threadrng_wyhash = ["dep:rand", "randomised_wyhash"]
+legacy_v4 = []
+
+[dependencies]
+getrandom = { version = "0.3.0", optional = true }
+rand = { version = "0.9.0", optional = true }
+rand_core = { version = "0.9.0", default-features = false, optional = true }
+serde = { version = "1.0", features = ["derive"], optional = true }
+
+[dev-dependencies]
+criterion = "0.5"
+serde_test = "1.0"
+rand = "0.9.0"
+
+[[bench]]
+name = "rand_bench"
+path = "benches/rand_bench.rs"
+harness = false
+
+[package.metadata.docs.rs]
+all-features = true
