@@ -8,16 +8,24 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     flake-compat.url = "https://flakehub.com/f/edolstra/flake-compat/1.tar.gz";
+    wild = {
+      url = "github:wild-linker/wild";
+      flake = false;
+    };
   };
 
   outputs =
     {
       nixpkgs,
       fenix,
+      wild,
       ...
     }:
     let
-      pkgs = nixpkgs.legacyPackages."x86_64-linux";
+      pkgs = import nixpkgs {
+        system = "x86_64-linux";
+        overlays = [ (import wild) ];
+      };
       runtime = with pkgs; [
         clang
         alsa-lib
@@ -44,23 +52,23 @@
           ]
         )
       ];
+      wildStdenv = pkgs.useWildLinker pkgs.stdenv;
     in
     {
 
-      devShells."x86_64-linux".default = pkgs.mkShellNoCC {
+      devShells."x86_64-linux".default = pkgs.mkShellNoCC.override { stdenv = wildStdenv; } {
         nativeBuildInputs = with pkgs; [ pkg-config ];
         buildInputs =
           with pkgs;
           [
             clang
-            mold
           ]
           ++ runtime
           ++ fenix_pkgs;
 
         RUSTFLAGS = [
           "-Clinker=clang"
-          "-Clink-arg=-fuse-ld=mold"
+          "-Clink-arg=-fuse-ld=wild"
           "-Clink-arg=-lxkbcommon"
         ];
 
