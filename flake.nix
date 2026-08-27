@@ -18,56 +18,60 @@
     }:
     let
       pkgs = nixpkgs.legacyPackages."x86_64-linux";
-      mold = pkgs.mold;
+      runtime = with pkgs; [
+        clang
+        alsa-lib
+        udev
+        libXcursor
+        libXi
+        libXrandr
+        libX11
+        vulkan-loader
+        libxkbcommon
+        wayland
+      ];
+      fenix_pkgs = [
+        (
+          with fenix.packages."x86_64-linux";
+          with stable;
+          combine [
+            rustc
+            cargo
+            llvm-tools-preview
+            targets.x86_64-unknown-linux-gnu.stable.rust-std
+            rust-analyzer
+            clippy
+          ]
+        )
+      ];
     in
     {
 
-      devShells."x86_64-linux".default = pkgs.mkShell {
-
-        buildInputs = [
-          (
-            with fenix.packages."x86_64-linux";
-            with stable;
-            combine [
-              rustc
-              cargo
-              llvm-tools-preview
-              targets.x86_64-unknown-linux-gnu.stable.rust-std
-              rust-analyzer
-              clippy
-            ]
-          )
-
-          pkgs.clang
-          pkgs.pkg-config
-          pkgs.alsa-lib
-          pkgs.udev
-          pkgs.libXcursor
-          pkgs.libXi
-          pkgs.libXrandr
-          pkgs.libX11
-          pkgs.vulkan-loader
-          pkgs.libxkbcommon
-          mold
-        ];
+      devShells."x86_64-linux".default = pkgs.mkShellNoCC {
+        nativeBuildInputs = with pkgs; [ pkg-config ];
+        buildInputs =
+          with pkgs;
+          [
+            clang
+            mold
+          ]
+          ++ runtime
+          ++ fenix_pkgs;
 
         #adds mold to the compile system
-        RUSTFLAGS = "-Clink-arg=-fuse-ld=${mold}/bin/mold";
+        RUSTFLAGS = [
+          "-Clink-arg=-fuse-ld=mold"
+          "-Clink-arg=-lxkbcommon"
+        ];
 
         #sets clang as the linker (for mold)
-        CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER = "clang";
+        #CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER = "clang";
 
         #puts .cargo/ folder in the directory above
         CARGO_HOME = "../.cargo/";
 
-        LD_LIBRARY_PATH = "$LD_LIBRARY_PATH:${
-          pkgs.lib.makeLibraryPath [
-            pkgs.udev
-            pkgs.alsa-lib
-            pkgs.vulkan-loader
-            pkgs.libxkbcommon
-          ]
-        }";
+        LD_LIBRARY_PATH = "${pkgs.lib.makeLibraryPath runtime}:$LD_LIBRARY_PATH";
+        LIBCLANG_PATH = "${pkgs.llvmPackages_latest.libclang.lib}/lib";
       };
     };
 }
