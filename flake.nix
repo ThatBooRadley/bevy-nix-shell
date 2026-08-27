@@ -58,8 +58,8 @@
           ++ runtime
           ++ fenix_pkgs;
 
-        #adds mold to the compile system
         RUSTFLAGS = [
+          "-Clinker=clang"
           "-Clink-arg=-fuse-ld=mold"
           "-Clink-arg=-lxkbcommon"
         ];
